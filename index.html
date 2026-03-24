@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>集荷業務メモ</title>
+<style>
+    body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        background-color: #f4f4f9;
+        color: #333;
+        margin: 0;
+        padding: 10px;
+        padding-bottom: 250px;
+        touch-action: manipulation;
+    }
+    
+    /* -----------------------------------------
+       ドラクエ風スタート画面
+    ----------------------------------------- */
+    #start-screen {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        background-color: #000; /* 王道の真っ黒 */
+        color: #fff;
+    }
+
+    #start-screen h1 {
+        font-size: 28px;
+        color: #fff;
+        margin-bottom: 50px;
+        letter-spacing: 2px;
+        text-shadow: 2px 2px 0 #d32f2f;
+    }
+
+    .start-btn {
+        font-family: monospace;
+        font-size: 20px;
+        background-color: transparent;
+        color: #fff;
+        border: 2px solid #fff;
+        border-radius: 8px;
+        padding: 15px 30px;
+        cursor: pointer;
+        animation: blink 1.5s infinite;
+        touch-action: manipulation;
+    }
+    @keyframes blink {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.3; }
+    }
+
+    /* -----------------------------------------
+       メイン画面のスタイル
+    ----------------------------------------- */
+    h1.main-title {
+        text-align: center;
+        font-size: 20px;
+        color: #d32f2f;
+        margin-top: 5px;
+        margin-bottom: 10px;
+        text-shadow: none;
+    }
+    .header-controls {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 10px;
+        gap: 8px;
+    }
+    input[type="date"] {
+        padding: 8px;
+        font-size: 16px !important; 
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        flex-grow: 1;
+    }
+    .btn-action {
+        padding: 8px 12px;
+        font-size: 16px;
+        font-weight: bold;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        flex-shrink: 0;
+        touch-action: manipulation;
+    }
+    .btn-save { background-color: #1976d2; }
+    .btn-clear { background-color: #757575; }
+    
+    .section {
+        background-color: #fff;
+        border-radius: 8px;
+        padding: 10px;
+        margin-bottom: 12px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .section h2 {
+        font-size: 16px;
+        border-bottom: 2px solid #f0f0f0;
+        padding-bottom: 4px;
+        margin-top: 0;
+        margin-bottom: 8px;
+        color: #555;
+    }
+    .form-group {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 8px;
+        border-bottom: 1px dashed #eee;
+        padding-bottom: 6px;
+    }
+    .form-group:last-child {
+        margin-bottom: 0;
+        border-bottom: none;
+        padding-bottom: 0;
+    }
+    label {
+        font-weight: bold;
+        font-size: 14px;
+        flex: 1;
+    }
+    input.custom-num {
+        width: 80px;
+        padding: 6px;
+        font-size: 16px !important;
+        text-align: right;
+        border: 2px solid #1976d2;
+        border-radius: 6px;
+        background-color: #e3f2fd;
+        caret-color: transparent;
+    }
+    
+    #am-end-km, #pm-start-km { background-color: #ffcc80; }
+    #gasoline { background-color: #f8bbd0; }
+
+    .grid-4 {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 5px;
+        margin-bottom: 10px;
+        border-bottom: 1px dashed #eee;
+        padding-bottom: 10px;
+    }
+    .grid-item { text-align: center; }
+    .grid-item label {
+        display: block;
+        font-size: 11px;
+        margin-bottom: 3px;
+        color: #333;
+        white-space: nowrap;
+        letter-spacing: -0.5px;
+    }
+    .grid-item input.custom-num {
+        width: 100%;
+        box-sizing: border-box;
+        text-align: center;
+        padding: 6px 0px;
+    }
+
+    #numpad {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        background-color: #000;
+        border-top: 4px solid #fff;
+        padding: 6px;
+        box-sizing: border-box;
+        display: none;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 4px;
+        z-index: 1000;
+        box-shadow: 0 -2px 10px rgba(0,0,0,0.5);
+    }
+    #numpad button {
+        background-color: #000;
+        color: #fff;
+        border: 2px solid #fff;
+        border-radius: 4px;
+        font-size: 20px;
+        font-weight: bold;
+        padding: 8px 0;
+        cursor: pointer;
+        font-family: monospace;
+        touch-action: manipulation;
+    }
+    #numpad button:active {
+        background-color: #fff;
+        color: #000;
+    }
+    .numpad-close {
+        grid-column: span 3;
+        background-color: #d32f2f !important;
+        border-color: #d32f2f !important;
+        padding: 10px 0 !important;
+    }
+
+    .summary-box {
+        background-color: #fffde7;
+        border: 2px solid #fbc02d;
+        border-radius: 8px;
+        padding: 10px;
+        font-size: 14px;
+        line-height: 1.6;
+    }
+    .summary-box span.val {
+        font-weight: bold;
+        color: #d32f2f;
+        font-size: 16px;
+    }
+    .summary-item {
+        display: flex;
+        justify-content: space-between;
+        border-bottom: 1px solid #fff9c4;
+        padding-bottom: 3px;
+        margin-bottom: 3px;
+    }
+    .summary-item:last-child {
+        border-bottom: none;
+        padding-bottom: 0;
+        margin-bottom: 0;
+    }
+
+    /* バックアップ機能エリアのスタイル */
+    .backup-area {
+        background-color: #eceff1;
+        border: 2px dashed #b0bec5;
+        border-radius: 8px;
+        padding: 15px;
+        text-align: center;
+        margin-top: 20px;
+    }
+    .backup-area h3 {
+        margin-top: 0;
+        margin-bottom: 10px;
+        font-size: 15px;
+        color: #455a64;
+    }
+    .btn-backup {
+        background-color: #00796b;
+        color: white;
+        padding: 10px 15px;
+        border: none;
+        border-radius: 4px;
+        font-size: 14px;
+        font-weight: bold;
+        margin: 5px;
+        cursor: pointer;
+        width: 45%;
+    }
+    .btn-restore {
+        background-color: #e65100;
+        color: white;
+        padding: 10px 15px;
+        border: none;
+        border-radius: 4px;
+        font-size: 14px;
+        font-weight: bold;
+        margin: 5px;
+        cursor: pointer;
+        width: 45%;
+    }
+</style>
+</head>
+<body>
+
+    <div id="start-screen">
+        <h1>集荷業務メモ</h1>
+        <button class="start-btn" onclick="startApp()">▶ ぼうけんをはじめる</button>
+    </div>
+
+    <h1 class="main-title">集荷業務メモ</h1>
+
+    <div class="header-controls">
+        <input type="date" id="work-date">
+        <button class="btn-action btn-clear" onclick="clearDailyData()">クリア</button>
+        <button class="btn-action btn-save" onclick="saveData()">保存</button>
+    </div>
+
+    <div class="section">
+        <h2>午前の部</h2>
+        <div class="form-group"><label>出発キロ数</label><input type="text" class="custom-num" id="am-start-km" readonly></div>
+        <div class="form-group"><label>帰局キロ数</label><input type="text" class="custom-num" id="am-end-km" readonly></div>
+        <div class="form-group"><label>ゆうパック</label><input type="text" class="custom-num" id="am-yp" readonly></div>
+    </div>
+
+    <div class="section">
+        <h2>午後の部</h2>
+        <div class="form-group"><label>出発キロ数</label><input type="text" class="custom-num" id="pm-start-km" readonly></div>
+        <div class="form-group"><label>帰局キロ数</label><input type="text" class="custom-num" id="pm-end-km" readonly></div>
+        <div class="form-group"><label>ゆうパック</label><input type="text" class="custom-num" id="pm-yp" readonly></div>
+    </div>
+
+    <div class="section">
+        <h2>1日のまとめ入力</h2>
+        <div class="grid-4">
+            <div class="grid-item"><label>一般書留</label><input type="text" class="custom-num" id="kakitome" readonly></div>
+            <div class="grid-item"><label>簡易書留</label><input type="text" class="custom-num" id="kani" readonly></div>
+            <div class="grid-item"><label>特定記録</label><input type="text" class="custom-num" id="tokutei" readonly></div>
+            <div class="grid-item"><label>現金書留</label><input type="text" class="custom-num" id="genkin" readonly></div>
+        </div>
+        <div class="form-group" style="border-bottom: none;">
+            <label>ガソリン (L)</label>
+            <input type="text" class="custom-num" id="gasoline" readonly>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>★ 実績サマリー</h2>
+        <div class="summary-box" id="daily-summary">
+            計算中...
+        </div>
+    </div>
+
+    <div class="backup-area">
+        <h3>冒険の書の管理（バックアップ）</h3>
+        <button class="btn-backup" onclick="exportData()">書き出し</button>
+        <button class="btn-restore" onclick="document.getElementById('import-file').click()">読み込み</button>
+        <input type="file" id="import-file" style="display:none" accept=".json" onchange="importData(event)">
+        <p style="font-size: 11px; color: #666; margin-top: 10px; margin-bottom: 0;">※書き出したファイルはスマホ本体に保存されます。</p>
+    </div>
+
+    <div id="numpad">
+        <button onclick="inputNum('7')">7</button><button onclick="inputNum('8')">8</button><button onclick="inputNum('9')">9</button>
+        <button onclick="inputNum('4')">4</button><button onclick="inputNum('5')">5</button><button onclick="inputNum('6')">6</button>
+        <button onclick="inputNum('1')">1</button><button onclick="inputNum('2')">2</button><button onclick="inputNum('3')">3</button>
+        <button onclick="inputNum('0')">0</button><button onclick="inputNum('.')">.</button><button onclick="clearNum()">C</button>
+        <button class="numpad-close" onclick="closeNumpad()">入力完了</button>
+    </div>
+
+    <script>
+        // --- 音声機能（ドラクエ風に完全復帰！） ---
+        let audioCtx;
+        function initAudio() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+        function playTone(freq, duration, type = 'square') {
+            if (!audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+            osc.stop(audioCtx.currentTime + duration);
+        }
+        
+        // DQ風オープニング（パパパパーン♪）
+        function playStartMusic() {
+            playTone(392.00, 0.15); // G
+            setTimeout(() => playTone(392.00, 0.15), 150);
+            setTimeout(() => playTone(392.00, 0.15), 300);
+            setTimeout(() => playTone(523.25, 0.6), 450);  // 高いC
+        }
+
+        // ピッ（コマンド・テンキー）
+        function playCursor() { playTone(1318.51, 0.08, 'square'); }
+        
+        // ピロロピ♪（回復魔法風・日付切り替え時など）
+        function playLoadSound() { playTone(783.99, 0.1); setTimeout(() => playTone(1046.50, 0.2), 100); }
+        
+        // タララターン♪（ファンファーレ・保存完了時）
+        function playFanfareSound() {
+            playTone(523.25, 0.1); setTimeout(() => playTone(659.25, 0.1), 120); 
+            setTimeout(() => playTone(783.99, 0.1), 240); setTimeout(() => playTone(1046.50, 0.3), 360); 
+        }
+        
+        // シュン…（ステータスダウン風・クリア時）
+        function playClearSound() {
+            playTone(440, 0.15, 'sawtooth'); setTimeout(() => playTone(415.30, 0.15, 'sawtooth'), 150); 
+            setTimeout(() => playTone(392.00, 0.3, 'sawtooth'), 300);
+        }
+
+        const COLOR_BASE = '#e3f2fd'; 
+        const COLOR_FOCUS = '#ffeb3b'; 
+        const COLOR_EMPHASIS = '#ffcc80'; 
+        const COLOR_PINK = '#f8bbd0'; 
+
+        function getDefaultColor(id) { 
+            if (id === 'am-end-km' || id === 'pm-start-km') return COLOR_EMPHASIS; 
+            if (id === 'gasoline') return COLOR_PINK; 
+            return COLOR_BASE; 
+        }
+
+        function updateSummary() {
+            const getNum = (id) => Number(document.getElementById(id).value) || 0;
+            let amDist = 0; const amStart = getNum('am-start-km'); const amEnd = getNum('am-end-km');
+            if (amStart > 0 && amEnd > 0 && amEnd >= amStart) amDist = amEnd - amStart;
+            let pmDist = 0; const pmStart = getNum('pm-start-km'); const pmEnd = getNum('pm-end-km');
+            if (pmStart > 0 && pmEnd > 0 && pmEnd >= pmStart) pmDist = pmEnd - pmStart;
+
+            const totalDist = amDist + pmDist;
+            const totalYp = getNum('am-yp') + getNum('pm-yp');
+            const totalKakitome = getNum('kakitome'); const totalKani = getNum('kani');
+            const totalTokutei = getNum('tokutei'); const totalGenkin = getNum('genkin');
+            const gas = getNum('gasoline'); // ガソリンはそのまま表示
+
+            document.getElementById('daily-summary').innerHTML = `
+                <div class="summary-item"><span>総走行距離:</span> <span class="val">${totalDist} km</span></div>
+                <div class="summary-item"><span>ゆうパック:</span> <span class="val">${totalYp} 個</span></div>
+                <div class="summary-item"><span>一般書留:</span> <span class="val">${totalKakitome} 通</span></div>
+                <div class="summary-item"><span>簡易書留:</span> <span class="val">${totalKani} 通</span></div>
+                <div class="summary-item"><span>特定記録:</span> <span class="val">${totalTokutei} 通</span></div>
+                <div class="summary-item"><span>現金書留:</span> <span class="val">${totalGenkin} 通</span></div>
+                <div class="summary-item"><span>ガソリン給油:</span> <span class="val">${gas} L</span></div>
+            `;
+        }
+
+        let activeInput = null;
+        const numpad = document.getElementById('numpad');
+        const inputs = document.querySelectorAll('.custom-num');
+
+        inputs.forEach(input => {
+            input.addEventListener('click', (e) => {
+                initAudio(); playCursor(); // ピッ
+                activeInput = e.target; numpad.style.display = 'grid';
+                inputs.forEach(inp => { inp.style.backgroundColor = getDefaultColor(inp.id); });
+                activeInput.style.backgroundColor = COLOR_FOCUS; 
+            });
+        });
+
+        function inputNum(val) { initAudio(); playCursor(); if (activeInput) activeInput.value += val; }
+        function clearNum() { initAudio(); playCursor(); if (activeInput) { activeInput.value = ''; updateSummary(); } }
+        function closeNumpad() {
+            initAudio(); playFanfareSound(); // 入力完了時はファンファーレ
+            numpad.style.display = 'none';
+            if (activeInput) { activeInput.style.backgroundColor = getDefaultColor(activeInput.id); activeInput = null; }
+            updateSummary();
+        }
+
+        const fieldIds = ['am-start-km', 'am-end-km', 'am-yp', 'pm-start-km', 'pm-end-km', 'pm-yp', 'kakitome', 'kani', 'tokutei', 'genkin', 'gasoline'];
+        const dateInput = document.getElementById('work-date');
+
+        function saveData() {
+            initAudio();
+            const date = dateInput.value;
+            if (!date) return;
+            const dataToSave = {};
+            fieldIds.forEach(id => { dataToSave[id] = document.getElementById(id).value; });
+            localStorage.setItem('fushimi_memo_' + date, JSON.stringify(dataToSave));
+            playFanfareSound(); alert(date + ' のデータを保存しました！');
+        }
+
+        function clearDailyData() {
+            initAudio();
+            const date = dateInput.value;
+            if (!date) return;
+            if (confirm(date + ' のデータを本当にクリア（消去）しますか？')) {
+                localStorage.removeItem('fushimi_memo_' + date);
+                fieldIds.forEach(id => { document.getElementById(id).value = ''; });
+                updateSummary(); playClearSound(); // 消去音
+            }
+        }
+
+        function autoLoadData() {
+            const date = dateInput.value;
+            if (!date) return;
+            const savedData = localStorage.getItem('fushimi_memo_' + date);
+            if (savedData) {
+                const parsedData = JSON.parse(savedData);
+                fieldIds.forEach(id => { document.getElementById(id).value = parsedData[id] || ''; });
+            } else {
+                fieldIds.forEach(id => { document.getElementById(id).value = ''; });
+            }
+            updateSummary();
+        }
+
+        dateInput.addEventListener('change', () => { initAudio(); playLoadSound(); autoLoadData(); });
+
+        // --- バックアップ・復元機能 ---
+        function exportData() {
+            initAudio();
+            const allData = {};
+            // localStorageから "fushimi_memo_" で始まる全てのデータをかき集める
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                if (key && key.startsWith('fushimi_memo_')) {
+                    allData[key] = localStorage.getItem(key);
+                }
+            }
+
+            if (Object.keys(allData).length === 0) {
+                alert('保存されているデータがありません。');
+                return;
+            }
+
+            // データをJSON形式に変換してダウンロード
+            const jsonStr = JSON.stringify(allData);
+            const blob = new Blob([jsonStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            
+            const today = new Date();
+            const dateStr = today.getFullYear() + String(today.getMonth()+1).padStart(2,'0') + String(today.getDate()).padStart(2,'0');
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'fushimi_memo_backup_' + dateStr + '.json'; // 保存されるファイル名
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            playFanfareSound();
+            alert('データを書き出しました！\nスマホの「ファイル」アプリ等に保存してください。');
+        }
+
+        function importData(event) {
+            initAudio();
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const importedData = JSON.parse(e.target.result);
+                    let count = 0;
+                    
+                    // 読み込んだデータを1つずつlocalStorageに保存
+                    for (const key in importedData) {
+                        if (key.startsWith('fushimi_memo_')) {
+                            localStorage.setItem(key, importedData[key]);
+                            count++;
+                        }
+                    }
+                    
+                    if (count > 0) {
+                        playLoadSound(); // 回復音
+                        alert(count + ' 日分のデータを復元しました！');
+                        autoLoadData(); // 現在の日付のデータを再読み込みして画面に反映
+                    } else {
+                        alert('有効なデータが見つかりませんでした。');
+                    }
+                } catch (err) {
+                    alert('ファイルの読み込みに失敗しました。正しいバックアップファイルを選んでください。');
+                }
+                // 入力欄をリセット（同じファイルを再度選べるようにする）
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        // --- 起動シーケンス ---
+        function startApp() {
+            initAudio();
+            playStartMusic(); // ドラクエ風オープニング（パパパパーン♪）
+            document.getElementById('start-screen').style.display = 'none'; 
+        }
+
+        window.onload = function() {
+            const today = new Date();
+            const yyyy = today.getFullYear();
+            const mm = String(today.getMonth() + 1).padStart(2, '0');
+            const dd = String(today.getDate()).padStart(2, '0');
+            dateInput.value = `${yyyy}-${mm}-${dd}`;
+            autoLoadData();
+        };
+
+    </script>
+</body>
+</html>
